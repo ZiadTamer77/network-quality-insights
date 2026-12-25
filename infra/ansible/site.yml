@@ -1,56 +1,112 @@
 - name: Turn an empty Ubuntu server into a Kubernetes cluster with Argo CD
-  hosts: nqi                      # the group name in the inventory
-  become: yes                     # installing software needs root
+  hosts: nqi
+  become: true
+  vars_files:
+    - secrets.yml
   vars:
     k3s_version: v1.37.4+k3s1
+    argocd_version: v3.6.7
+    # Terraform created the tunnel, so Ansible asks Terraform for its token.
+    tunnel_token: "{{ lookup('ansible.builtin.pipe', 'terraform -chdir=' ~ playbook_dir ~ '/../terraform output -raw tunnel_token') }}"
 
   tasks:
     # ---------- 1. System ----------
     - name: Update all packages
-      ansible.builtin.apt:        # Ubuntu's package module
-        update_cache: true        # like "apt update"
-        upgrade: safe             # like "apt upgrade"
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: safe
 
     # ---------- 2. k3s ----------
     - name: Create the k3s config folder
       ansible.builtin.file:
         path: /etc/rancher/k3s
-        state: directory            # it must be a folder
+        state: directory
         mode: "0755"
 
     - name: Write the k3s config
       ansible.builtin.copy:
-        dest: /etc/rancher/k3s/config.yaml        # k3s reads config.yaml
+        dest: /etc/rancher/k3s/config.yaml
         mode: "0644"
         content: |
           # Nginx is our front door, so the built-in Traefik is not needed.
           disable:
             - traefik
-      notify: Restart k3s                 # the exact name of the handler below
+      notify: Restart k3s
 
     - name: Download the k3s installer
       ansible.builtin.get_url:
         url: https://get.k3s.io
         dest: /usr/local/bin/k3s-install.sh
-        mode: "0755"               # it must be executable
+        mode: "0755"
 
     - name: Install k3s
       ansible.builtin.command:
-        cmd: /usr/local/bin/k3s-install.sh                  # run the file you just downloaded
+        cmd: /usr/local/bin/k3s-install.sh
         creates: /usr/local/bin/k3s
       environment:
-        INSTALL_K3S_VERSION: "{{ k3s_version }}"  # the variable above
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
 
     - name: Wait until the node is Ready
       ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=60s
       register: node_ready
-      until: node_ready.rc == 0         # exit code of a successful command
+      until: node_ready.rc == 0
       retries: 10
       delay: 10
+      changed_when: false
+
+    # ---------- 3. kubectl for the normal user ----------
+    - name: Create the kubectl folder
+      ansible.builtin.file:
+        path: /home/ziad/.kube
+        state: directory
+        owner: ziad
+        group: ziad
+        mode: "0700"
+
+    - name: Give the user a copy of the cluster login
+      ansible.builtin.copy:
+        src: /etc/rancher/k3s/k3s.yaml
+        remote_src: true # the source file is on the server, not on server1
+        dest: /home/ziad/.kube/config
+        owner: ziad
+        group: ziad
+        mode: "0600" # it's a login: only the owner may read and write
+
+    - name: Tell kubectl where the login is
+      ansible.builtin.lineinfile:
+        path: /home/ziad/.bashrc
+        line: export KUBECONFIG=~/.kube/config
+
+    # ---------- 4. Argo CD ----------
+    - name: Create the namespaces and secrets
+      ansible.builtin.command:
+        cmd: k3s kubectl apply -f -
+        stdin: "{{ lookup('ansible.builtin.template', 'bootstrap.yaml.j2') }}"
+      register: bootstrap
+      changed_when: "'created' in bootstrap.stdout or 'configured' in bootstrap.stdout"
+      no_log: true # the output holds secrets
+
+    - name: Check whether Argo CD is installed
+      ansible.builtin.command: >-
+        k3s kubectl get deployment argocd-server -n argocd
+        -o jsonpath={.spec.template.spec.containers[0].image}
+      register: argocd_image
+      changed_when: false
+      failed_when: false # not installed yet is fine
+
+    - name: Install Argo CD
+      ansible.builtin.command: >-
+        k3s kubectl apply -n argocd --server-side --force-conflicts
+        -f https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml
+      when: argocd_image.rc != 0
+      changed_when: true
+
+    - name: Wait until Argo CD is running
+      ansible.builtin.command: k3s kubectl rollout status deployment/argocd-server -n argocd --timeout=600s
       changed_when: false
 
   handlers:
     - name: Restart k3s
       ansible.builtin.systemd_service:
         name: k3s
-        state: restarted                # started, stopped or restarted?
+        state: restarted
