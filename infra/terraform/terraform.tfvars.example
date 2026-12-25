@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and fill in. That file is ignored by Git.
+proxmox_url           = "https://192.168.100.20:8006/"
+vm_ip                 = "192.168.100.60/24"
+gateway               = "192.168.100.1"
+ssh_public_keys       = ["ssh-ed25519 AAAA... ziad@server1"]
+cloudflare_account_id = ""
+cloudflare_zone_id    = ""
+admin_emails          = ["you@example.com"]

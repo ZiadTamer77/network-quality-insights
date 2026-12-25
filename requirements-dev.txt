@@ -1,0 +1,6 @@
+# Training, MLflow server, tests and linting (your laptop and CI).
+-r requirements-api.txt
+mlflow==3.19.0
+httpx==0.29.0
+pytest==9.2.0
+ruff==0.17.8

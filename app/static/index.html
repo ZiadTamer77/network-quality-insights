@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Quality Insights</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 26rem; margin: 3rem auto; padding: 0 1rem; color: #222; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  input, select, button { width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .3rem; font-size: 1rem; }
+  button { margin-top: 1.5rem; background: #222; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  #result { margin-top: 1.5rem; padding: 1rem; background: #f2f2f2; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Will this session drop?</h1>
+<form id="form">
+  <label>Region
+    <select name="region">
+      <option>Cairo</option><option>Giza</option><option>Alexandria</option>
+      <option>Delta</option><option>Upper Egypt</option>
+    </select>
+  </label>
+  <label>Operator
+    <select name="operator">
+      <option>Operator A</option><option>Operator B</option><option>Operator C</option>
+    </select>
+  </label>
+  <label>Latency (ms) <input name="latency_ms" type="number" min="0" step="any" value="60" required></label>
+  <label>Throughput (Mbps) <input name="throughput" type="number" min="0" step="any" value="40" required></label>
+  <button>Predict</button>
+</form>
+<div id="result" role="status" hidden></div>
+<script>
+const form = document.getElementById("form");
+const result = document.getElementById("result");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  data.latency_ms = Number(data.latency_ms);
+  data.throughput = Number(data.throughput);
+  result.hidden = false;
+  result.textContent = "Checking...";
+  try {
+    const response = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const answer = await response.json();
+    result.textContent =
+      (answer.dropped ? "Likely to drop" : "Likely to stay up") +
+      ` (risk score ${answer.risk_score}, model v${answer.model_version})`;
+  } catch (error) {
+    result.textContent = "Prediction failed: " + error.message;
+  }
+});
+</script>
+</body>
+</html>
