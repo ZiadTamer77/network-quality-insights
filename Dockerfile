@@ -1,9 +1,9 @@
 FROM python:3.13.18-slim AS builder
-RUN python -m venv /venv
+WORKDIR /build
 COPY requirements-api.txt .
-RUN /venv/bin/pip install --no-cache-dir -r requirements-api.txt
-RUN find /venv -type d -name tests -prune -exec rm -rf {} +
-
+RUN python -m venv /venv \
+    && /venv/bin/pip install --no-cache-dir -r requirements-api.txt \
+    && find /venv -type d -name tests -prune -exec rm -rf {} +
 FROM python:3.13.18-slim
 ENV PATH="/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
