@@ -31,6 +31,8 @@
           # Nginx is our front door, so the built-in Traefik is not needed.
           disable:
             - traefik
+          # Encrypt Kubernetes secrets in the cluster's database.
+          secrets-encryption: true
       notify: Restart k3s
 
     - name: Download the k3s installer
