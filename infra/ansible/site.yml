@@ -1,0 +1,56 @@
+- name: Turn an empty Ubuntu server into a Kubernetes cluster with Argo CD
+  hosts: nqi                      # the group name in the inventory
+  become: yes                     # installing software needs root
+  vars:
+    k3s_version: v1.37.4+k3s1
+
+  tasks:
+    # ---------- 1. System ----------
+    - name: Update all packages
+      ansible.builtin.apt:        # Ubuntu's package module
+        update_cache: true        # like "apt update"
+        upgrade: safe             # like "apt upgrade"
+
+    # ---------- 2. k3s ----------
+    - name: Create the k3s config folder
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory            # it must be a folder
+        mode: "0755"
+
+    - name: Write the k3s config
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml        # k3s reads config.yaml
+        mode: "0644"
+        content: |
+          # Nginx is our front door, so the built-in Traefik is not needed.
+          disable:
+            - traefik
+      notify: Restart k3s                 # the exact name of the handler below
+
+    - name: Download the k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/bin/k3s-install.sh
+        mode: "0755"               # it must be executable
+
+    - name: Install k3s
+      ansible.builtin.command:
+        cmd: /usr/local/bin/k3s-install.sh                  # run the file you just downloaded
+        creates: /usr/local/bin/k3s
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"  # the variable above
+
+    - name: Wait until the node is Ready
+      ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=60s
+      register: node_ready
+      until: node_ready.rc == 0         # exit code of a successful command
+      retries: 10
+      delay: 10
+      changed_when: false
+
+  handlers:
+    - name: Restart k3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: restarted                # started, stopped or restarted?
