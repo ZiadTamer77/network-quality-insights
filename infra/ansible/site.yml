@@ -5,7 +5,7 @@
     - secrets.yml
   vars:
     k3s_version: v1.37.4+k3s1
-    argocd_version: v3.6.7
+    repo: https://github.com/ZiadTamer77/network-quality-insights
     # Terraform created the tunnel, so Ansible asks Terraform for its token.
     tunnel_token: "{{ lookup('ansible.builtin.pipe', 'terraform -chdir=' ~ playbook_dir ~ '/../terraform output -raw tunnel_token') }}"
 
@@ -99,7 +99,7 @@
     - name: Install Argo CD
       ansible.builtin.command: >-
         k3s kubectl apply -n argocd --server-side --force-conflicts
-        -f https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml
+        -k {{ repo }}//deploy/argocd?ref=main
       when: argocd_image.rc != 0
       changed_when: true
 
