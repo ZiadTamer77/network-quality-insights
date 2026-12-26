@@ -21,3 +21,13 @@ metadata:
 data:
   admin-user: "{{ 'admin' | b64encode }}"
   admin-password: "{{ grafana_admin_password | b64encode }}"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: telegram-bot
+  namespace: monitoring                                
+data:
+  token: "{{ telegram_bot_token | b64encode }}"          
+  chat-id: "{{ telegram_chat_id | b64encode }}"

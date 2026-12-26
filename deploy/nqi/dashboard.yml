@@ -22,14 +22,14 @@ data:
           "title": "Predictions, last 24 hours", "type": "stat",
           "gridPos": { "x": 8, "y": 0, "w": 8, "h": 5 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": { "defaults": { "decimals": 0 } },
+          "fieldConfig": { "defaults": { "decimals": 0, "color": { "mode": "fixed", "fixedColor": "blue" } } },
           "targets": [{ "refId": "A", "expr": "sum(increase(http_requests_total{namespace='nqi', handler='/predict', status='2xx'}[24h]))" }]
         },
         {
           "title": "Server errors, % of requests", "type": "stat",
           "gridPos": { "x": 16, "y": 0, "w": 8, "h": 5 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "no traffic" } },
+          "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "no traffic", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 5 }] } } },
           "targets": [{ "refId": "A", "expr": "100 * (sum(rate(http_requests_total{namespace='nqi', status='5xx'}[5m])) or vector(0)) / (sum(rate(http_requests_total{namespace='nqi'}[5m])) > 0)" }]
         },
         {
