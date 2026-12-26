@@ -18,6 +18,8 @@ spec:
     metadata:
       labels:
         app: api
+      annotations:
+        trained-by: "a4a1205"
     spec:
       securityContext:
         runAsNonRoot: true

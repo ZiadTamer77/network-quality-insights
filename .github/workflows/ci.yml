@@ -80,3 +80,34 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker push $IMAGE
+  update-tags:
+    needs: image                                
+    if: github.ref == 'refs/heads/main'                   
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          ssh-key: ${{ secrets.DEPLOY_KEY }}         
+      - name: Write the new tags
+        run: |
+          exists() { docker manifest inspect "ghcr.io/ziadtamer77/$1:$GITHUB_SHA" > /dev/null; }
+          SHORT=${GITHUB_SHA::7}
+          if exists nqi-api; then                 
+            sed -i "s|nqi-api:[0-9a-f]*|nqi-api:$GITHUB_SHA|" deploy/nqi/api.yml
+          fi
+          if exists nqi-training; then                 
+            sed -i "s|nqi-training:[0-9a-f]*|nqi-training:$GITHUB_SHA|" deploy/nqi/train.yml
+            sed -i "s|name: train-.*|name: train-$SHORT|" deploy/nqi/train.yml
+            sed -i "s|trained-by: .*|trained-by: \"$SHORT\"|" deploy/nqi/api.yml
+          fi
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then
+            echo "No new image, nothing to deploy"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy ${GITHUB_SHA::7}"
+          git push                             
