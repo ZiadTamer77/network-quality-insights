@@ -2,9 +2,12 @@ name: ci
 
 on:
   push:
-    branches: [main]               
+    branches: [main]
+    paths-ignore:
+      - deploy/**        
+      - infra/**           
+      - "**.md"
   pull_request:
-
 permissions:
   contents: read                 
 
