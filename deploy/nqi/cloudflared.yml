@@ -24,7 +24,7 @@ spec:
             - name: TUNNEL_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: cloudflared-secret              
+                  name: cloudflared-token              
                   key: token               
           readinessProbe:
             httpGet: { path: /ready, port: 2000 }
