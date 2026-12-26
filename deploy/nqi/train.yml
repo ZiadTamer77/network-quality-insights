@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: train-a4a1205
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"     
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+      initContainers:
+        - name: make-data
+          image: ghcr.io/ziadtamer77/nqi-training:a4a1205a815dc77c613a29767e46bd26e6e78e33 
+          args: [ml.generate_data, --out, /data/sessions.csv]      
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 256Mi }
+      containers:
+        - name: train
+          image: ghcr.io/ziadtamer77/nqi-training:a4a1205a815dc77c613a29767e46bd26e6e78e33                                 
+          args: [ml.train, --data, /data/sessions.csv]                  
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: http://mlflow:5000                            
+          volumeMounts:
+            - name: data                            
+              mountPath: /data
+          resources:
+            requests: { cpu: 100m, memory: 250Mi }    
+            limits: { cpu: "1", memory: 500Mi }
+      volumes:
+        - name: data
+          emptyDir: {}
