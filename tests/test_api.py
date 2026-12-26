@@ -47,3 +47,8 @@ def test_stats(client):
 
 def test_page_loads(client):
     assert "Will this session drop?" in client.get("/").text
+
+
+def test_metrics_count_predictions(client):
+    client.post("/predict", json=GOOD)
+    assert 'handler="/predict"' in client.get("/metrics").text

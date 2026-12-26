@@ -9,6 +9,7 @@ import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from mlflow import MlflowClient
+from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 MODEL_NAME = os.getenv("MODEL_NAME", "network-quality")
@@ -39,6 +40,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Network Quality Insights", lifespan=lifespan)
+Instrumentator(excluded_handlers=["/health", "/metrics"]).instrument(app).expose(
+    app, include_in_schema=False
+)
 
 
 @app.get("/", include_in_schema=False)
