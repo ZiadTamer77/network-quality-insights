@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nqi
+  namespace: argocd             
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ZiadTamer77/network-quality-insights             
+    targetRevision: main     
+    path: deploy/nqi                
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nqi           
+  syncPolicy:
+    automated:
+      prune: true             
+      selfHeal: true          

@@ -107,6 +107,13 @@
       ansible.builtin.command: k3s kubectl rollout status deployment/argocd-server -n argocd --timeout=600s
       changed_when: false
 
+    - name: Give Argo CD its first application
+      ansible.builtin.command:
+        cmd: k3s kubectl apply -f -
+        stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../deploy/root.yml') }}"
+      register: argocd_app
+      changed_when: "'created' in argocd_app.stdout or 'configured' in argocd_app.stdout"
+      
   handlers:
     - name: Restart k3s
       ansible.builtin.systemd_service:
