@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_tokens off;
+
+        location = / {
+            proxy_pass http://api;             
+        }
+        location = /predict {                 
+            proxy_pass http://api;
+        }
+        location = /nginx-health {
+            return 200 "ok\n";
+        }
+        location / {
+            return 404;                  
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"  
+spec:
+  replicas: 2                            
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+      annotations:
+        config-version: "1"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: nginx
+          image: ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine-slim
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+          readinessProbe:
+            httpGet: { path: /nginx-health, port: 8080 }    
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /nginx-health, port: 8080 }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+      volumes:
+        - name: config
+          configMap:
+            name: nginx-config                    
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+spec:
+  selector:
+    app: nginx
+  ports:
+    - port: 80                          
+      targetPort: 8080
