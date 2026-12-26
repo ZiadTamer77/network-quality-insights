@@ -33,7 +33,8 @@ jobs:
           docker run --rm -i hadolint/hadolint:v2.17.0 < Dockerfile.training
 
   image:
-    needs: check                         
+    name: image (${{ matrix.name }}, ${{ matrix.file }})
+    needs: check                      
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,15 +44,29 @@ jobs:
         include:
           - name: nqi-api
             file: Dockerfile
+            sources: Dockerfile .dockerignore requirements-api.txt app        
           - name: nqi-training
             file: Dockerfile.training
+            sources: Dockerfile.training .dockerignore requirements-api.txt ml  
     env:
       IMAGE: ghcr.io/ziadtamer77/${{ matrix.name }}:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Did this image change?
+        id: diff
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- ${{ matrix.sources }}; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"     
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"     
+          fi
       - name: Build the image
+        if: steps.diff.outputs.changed == 'true'
         run: docker build -f ${{ matrix.file }} -t $IMAGE .
       - name: Scan the image
+        if: steps.diff.outputs.changed == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGE }}
@@ -61,7 +76,7 @@ jobs:
           # False alarm: a help text in MLflow, not a real key
           skip-files: /venv/lib/python3.13/site-packages/mlflow/utils/__pycache__/validation.cpython-313.pyc             
       - name: Push the image
-        if: github.ref == 'refs/heads/main'   
+        if: github.ref == 'refs/heads/main' && steps.diff.outputs.changed == 'true'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker push $IMAGE
