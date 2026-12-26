@@ -33,7 +33,8 @@ jobs:
           docker run --rm -i hadolint/hadolint:v2.17.0 < Dockerfile.training
 
   image:
-    needs: check                         
+    name: image (${{ matrix.name }}, ${{ matrix.file }})
+    needs: check                      
     runs-on: ubuntu-latest
     permissions:
       contents: read
