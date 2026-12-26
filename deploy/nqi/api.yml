@@ -19,13 +19,13 @@ spec:
       labels:
         app: api
       annotations:
-        trained-by: "a4a1205"
+        trained-by: "884ac20"
     spec:
       securityContext:
         runAsNonRoot: true
       containers:
         - name: api
-          image: ghcr.io/ziadtamer77/nqi-api:8ab792c2fcedadc943d95c8c85621bbe6e2de75b
+          image: ghcr.io/ziadtamer77/nqi-api:884ac2005b0d1cc8437e57c346f543e7310ff7b0
           env:
             - name: MLFLOW_TRACKING_URI                    
               value: http://mlflow:5000
