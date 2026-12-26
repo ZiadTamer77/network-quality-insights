@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nqi-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  nqi.json: |
+    {
+      "uid": "nqi",
+      "title": "Network Quality Insights",
+      "refresh": "30s",
+      "time": { "from": "now-1h", "to": "now" },
+      "panels": [
+        {
+          "title": "API pods up", "type": "stat",
+          "gridPos": { "x": 0, "y": 0, "w": 8, "h": 5 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "refId": "A", "expr": "sum(up{namespace='nqi', job='api'})" }]
+        },
+        {
+          "title": "Predictions, last 24 hours", "type": "stat",
+          "gridPos": { "x": 8, "y": 0, "w": 8, "h": 5 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "decimals": 0 } },
+          "targets": [{ "refId": "A", "expr": "sum(increase(http_requests_total{namespace='nqi', handler='/predict', status='2xx'}[24h]))" }]
+        },
+        {
+          "title": "Server errors, % of requests", "type": "stat",
+          "gridPos": { "x": 16, "y": 0, "w": 8, "h": 5 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "percent", "decimals": 1, "noValue": "no traffic" } },
+          "targets": [{ "refId": "A", "expr": "100 * (sum(rate(http_requests_total{namespace='nqi', status='5xx'}[5m])) or vector(0)) / (sum(rate(http_requests_total{namespace='nqi'}[5m])) > 0)" }]
+        },
+        {
+          "title": "Requests per second", "type": "timeseries",
+          "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "reqps" } },
+          "targets": [{ "refId": "A", "legendFormat": "{{status}}", "expr": "sum by (status) (rate(http_requests_total{namespace='nqi'}[5m]))" }]
+        },
+        {
+          "title": "Response time", "type": "timeseries",
+          "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "s" } },
+          "targets": [
+            { "refId": "A", "legendFormat": "half are faster than", "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_highr_seconds_bucket{namespace='nqi'}[5m])))" },
+            { "refId": "B", "legendFormat": "95% are faster than", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket{namespace='nqi'}[5m])))" }
+          ]
+        },
+        {
+          "title": "Memory per API pod (limit: 500 MiB)", "type": "timeseries",
+          "gridPos": { "x": 0, "y": 14, "w": 24, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 } },
+          "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (container_memory_working_set_bytes{namespace='nqi', container='api'})" }]
+        }
+      ]
+    }
