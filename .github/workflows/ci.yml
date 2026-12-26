@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches: [main]               
+  pull_request:
+
+permissions:
+  contents: read                 
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7     
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13.18"         
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - name: Install the packages
+        run: pip install -r requirements-dev.txt        
+      - name: Check the code style
+        run: ruff check . && ruff format --check .
+      - name: Run the tests
+        run: pytest                       
+      - name: Check the Dockerfiles
+        run: |
+          docker run --rm -i hadolint/hadolint:v2.17.0 < Dockerfile
+          docker run --rm -i hadolint/hadolint:v2.17.0 < Dockerfile.training
+
+  image:
+    needs: check                         
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write                     
+    strategy:
+      matrix:
+        include:
+          - name: nqi-api
+            file: Dockerfile
+          - name: nqi-training
+            file: Dockerfile.training
+    env:
+      IMAGE: ghcr.io/ziadtamer77/${{ matrix.name }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -f ${{ matrix.file }} -t $IMAGE .
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true          
+          exit-code: 1                
+      - name: Push the image
+        if: github.ref == 'refs/heads/main'   
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push $IMAGE
