@@ -16,7 +16,8 @@ data:
           "title": "API pods up", "type": "stat",
           "gridPos": { "x": 0, "y": 0, "w": 8, "h": 5 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "targets": [{ "refId": "A", "expr": "sum(up{namespace='nqi', job='api'})" }]
+          "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 1 }, { "color": "green", "value": 2 }] } } },
+          "targets": [{ "refId": "A", "expr": "sum(up{namespace='nqi', job='api'}) or vector(0)" }]
         },
         {
           "title": "Predictions, last 24 hours", "type": "stat",
