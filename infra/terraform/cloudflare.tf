@@ -7,6 +7,7 @@ locals {
     "nqi-grafana" = "http://monitoring-grafana.monitoring.svc.cluster.local:80"
     "nqi-mlflow"  = "http://mlflow.nqi.svc.cluster.local:5000"
     "nqi-jaeger"  = "http://jaeger.monitoring.svc.cluster.local:16686"
+    "nqi-api"     = "http://api.nqi.svc.cluster.local:80"
   }
 }
 
