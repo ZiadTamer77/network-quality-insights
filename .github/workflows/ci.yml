@@ -54,7 +54,9 @@ jobs:
           image-ref: ${{ env.IMAGE }}
           severity: CRITICAL,HIGH
           ignore-unfixed: true          
-          exit-code: 1                
+          exit-code: 1   
+          # False alarm: a help text in MLflow, not a real key
+          skip-files: /venv/lib/python3.13/site-packages/mlflow/utils/__pycache__/validation.cpython-313.pyc             
       - name: Push the image
         if: github.ref == 'refs/heads/main'   
         run: |
