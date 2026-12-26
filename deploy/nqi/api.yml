@@ -25,7 +25,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: api
-          image: ghcr.io/ziadtamer77/nqi-api:a4a1205a815dc77c613a29767e46bd26e6e78e33
+          image: ghcr.io/ziadtamer77/nqi-api:8ab792c2fcedadc943d95c8c85621bbe6e2de75b
           env:
             - name: MLFLOW_TRACKING_URI                    
               value: http://mlflow:5000
