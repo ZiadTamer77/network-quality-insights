@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"      
+spec:
+  replicas: 2                            
+  strategy:
+    type: RollingUpdate                                
+    rollingUpdate:
+      maxUnavailable: 0                    
+      maxSurge: 2                          
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: api
+          image: ghcr.io/ziadtamer77/nqi-api:a4a1205a815dc77c613a29767e46bd26e6e78e33
+          env:
+            - name: MLFLOW_TRACKING_URI                    
+              value: http://mlflow:5000
+          ports:
+            - containerPort: 8000
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 2
+            failureThreshold: 30           
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 100m, memory: 300Mi }   
+            limits: { cpu: "1", memory: 500Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 80                              
+      targetPort: 8000
