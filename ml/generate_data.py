@@ -24,7 +24,7 @@ REGION_EXTRA_LATENCY = {
 }
 
 
-def generate(rows: int, seed: int) -> pd.DataFrame:
+def generate(rows: int, seed: int, broken_operator: str | None = None) -> pd.DataFrame:
     # A fixed seed gives the same data every run, so results can be repeated.
     rng = np.random.default_rng(seed)
 
@@ -37,6 +37,8 @@ def generate(rows: int, seed: int) -> pd.DataFrame:
 
     # Bad signs push the score up, good signs pull it down.
     score = -3.0 + 0.025 * latency - 0.04 * throughput
+    # For the retraining demo: this operator suddenly drops many more sessions.
+    score += 2.5 * (operator == broken_operator)
     # The sigmoid turns any score into a probability between 0 and 1.
     probability = 1 / (1 + np.exp(-score))
     dropped = (rng.random(rows) < probability).astype(int)
@@ -60,10 +62,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--rows", type=int, default=50_000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--broken-operator", choices=OPERATORS)
     parser.add_argument("--out", type=Path, default=Path("data/sessions.csv"))
     args = parser.parse_args()
 
-    df = generate(args.rows, args.seed)
+    df = generate(args.rows, args.seed, args.broken_operator)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out, index=False)
     print(f"Wrote {len(df)} rows to {args.out}, drop rate {df['dropped'].mean():.1%}")

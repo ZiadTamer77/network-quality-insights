@@ -97,7 +97,7 @@ jobs:
             sed -i "s|nqi-api:[0-9a-f]*|nqi-api:$GITHUB_SHA|" deploy/nqi/api.yml
           fi
           if exists nqi-training; then                 
-            sed -i "s|nqi-training:[0-9a-f]*|nqi-training:$GITHUB_SHA|" deploy/nqi/train.yml
+            sed -i "s|nqi-training:[0-9a-f]*|nqi-training:$GITHUB_SHA|" deploy/nqi/train.yml deploy/nqi/retrain.yml
             sed -i "s|name: train-.*|name: train-$SHORT|" deploy/nqi/train.yml
             sed -i "s|trained-by: .*|trained-by: \"$SHORT\"|" deploy/nqi/api.yml
           fi

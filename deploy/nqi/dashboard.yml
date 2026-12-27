@@ -41,7 +41,7 @@ data:
           "targets": [{ "refId": "A", "legendFormat": "{{status}}", "expr": "sum by (status) (rate(http_requests_total{namespace='nqi'}[5m]))" }]
         },
         {
-          "title": "Response time", "type": "timeseries",
+          "title": "Latency (response time)", "type": "timeseries",
           "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": { "defaults": { "unit": "s" } },
