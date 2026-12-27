@@ -4,15 +4,23 @@ metadata:
   name: nginx-config
 data:
   default.conf: |
+    limit_req_zone $http_cf_connecting_ip zone=visitors:10m rate=20r/s;       
     server {
         listen 8080;
         server_tokens off;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+
+        if ($http_x_forwarded_proto = "http") {                                 # 5
+            return 301 https://$host$request_uri;
+        }
 
         location = / {
             proxy_pass http://api;             
         }
         location = /predict {                 
             proxy_pass http://api;
+            limit_req zone=visitors burst=40 nodelay;
+            limit_req_status 429;
         }
         location = /nginx-health {
             return 200 "ok\n";
@@ -38,7 +46,7 @@ spec:
       labels:
         app: nginx
       annotations:
-        config-version: "1"
+        config-version: "2"
     spec:
       securityContext:
         runAsNonRoot: true

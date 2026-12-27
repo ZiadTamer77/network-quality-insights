@@ -16,6 +16,31 @@
         update_cache: true
         upgrade: safe
 
+    # ---------- 1b. Firewall ----------
+    - name: Install the firewall
+      ansible.builtin.apt:
+        name: ufw
+
+    - name: Allow SSH from the home network
+      community.general.ufw:
+        rule: allow
+        port: "22"                        
+        proto: tcp
+        src: 192.168.100.0/24              
+
+    - name: Allow the pods and services of Kubernetes
+      community.general.ufw:
+        rule: allow
+        src: "{{ item }}"
+      loop:
+        - 10.42.0.0/16 # pods
+        - 10.43.0.0/16 # services
+
+    - name: Turn the firewall on and block everything else coming in
+      community.general.ufw:
+        state: enabled
+        policy: deny                        
+        direction: incoming
     # ---------- 2. k3s ----------
     - name: Create the k3s config folder
       ansible.builtin.file:
