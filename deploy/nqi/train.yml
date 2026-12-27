@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: train-4c52e6b
+  name: train-4aac0a3
   annotations:
     argocd.argoproj.io/sync-wave: "1"     
 spec:
@@ -13,7 +13,7 @@ spec:
         runAsNonRoot: true
       initContainers:
         - name: make-data
-          image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782 
+          image: ghcr.io/ziadtamer77/nqi-training:4aac0a3c499f7a910b250f848fcab016f3e9da00 
           args: [ml.generate_data, --out, /data/sessions.csv]      
           volumeMounts:
             - name: data
@@ -23,7 +23,7 @@ spec:
             limits: { cpu: "1", memory: 256Mi }
       containers:
         - name: train
-          image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782                                 
+          image: ghcr.io/ziadtamer77/nqi-training:4aac0a3c499f7a910b250f848fcab016f3e9da00                                 
           args: [ml.train, --data, /data/sessions.csv]                  
           env:
             - name: MLFLOW_TRACKING_URI

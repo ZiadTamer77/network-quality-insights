@@ -43,14 +43,14 @@ spec:
             runAsNonRoot: true
           initContainers:
             - name: make-data
-              image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782
+              image: ghcr.io/ziadtamer77/nqi-training:4aac0a3c499f7a910b250f848fcab016f3e9da00
               command: [sh, -c, "python -m ml.generate_data --seed $(date +%s) --out /data/sessions.csv"]
               volumeMounts: [{ name: data, mountPath: /data }]
               resources:
                 requests: { cpu: 100m, memory: 128Mi }
                 limits: { cpu: "1", memory: 256Mi }
             - name: train
-              image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782
+              image: ghcr.io/ziadtamer77/nqi-training:4aac0a3c499f7a910b250f848fcab016f3e9da00
               args: [ml.train, --data, /data/sessions.csv, --promoted-file, /data/promoted]
               env:
                 - { name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000" }
@@ -60,7 +60,7 @@ spec:
                 limits: { cpu: "1", memory: 500Mi }
           containers:
             - name: restart-api
-              image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782
+              image: ghcr.io/ziadtamer77/nqi-training:4aac0a3c499f7a910b250f848fcab016f3e9da00
               args: [ml.restart_api, /data/promoted]                    
               volumeMounts: [{ name: data, mountPath: /data }]
               resources:

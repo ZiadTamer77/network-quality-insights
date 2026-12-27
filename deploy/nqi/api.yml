@@ -19,7 +19,7 @@ spec:
       labels:
         app: api
       annotations:
-        trained-by: "4c52e6b"
+        trained-by: "4aac0a3"
     spec:
       securityContext:
         runAsNonRoot: true
