@@ -13,7 +13,13 @@ spec:
       valuesObject:
         grafana:
           admin:
-            existingSecret: grafana-admin             
+            existingSecret: grafana-admin   
+          additionalDataSources:
+            - name: Jaeger
+              uid: jaeger
+              type: jaeger
+              access: proxy
+              url: http://jaeger:16686                                  # 8                    
         prometheus:
           prometheusSpec:
             retention: 7d                   
