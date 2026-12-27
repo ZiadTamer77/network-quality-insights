@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: retrain
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: restart-api
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [api]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: retrain-restart-api
+subjects:
+  - { kind: ServiceAccount, name: retrain, namespace: nqi }      
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: restart-api
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: retrain
+spec:
+  schedule: "0 3 * * 0"                          
+  timeZone: Africa/Cairo
+  concurrencyPolicy: Forbid                   
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: retrain
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+          initContainers:
+            - name: make-data
+              image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782
+              command: [sh, -c, "python -m ml.generate_data --seed $(date +%s) --out /data/sessions.csv"]
+              volumeMounts: [{ name: data, mountPath: /data }]
+              resources:
+                requests: { cpu: 100m, memory: 128Mi }
+                limits: { cpu: "1", memory: 256Mi }
+            - name: train
+              image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782
+              args: [ml.train, --data, /data/sessions.csv, --promoted-file, /data/promoted]
+              env:
+                - { name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000" }
+              volumeMounts: [{ name: data, mountPath: /data }]
+              resources:
+                requests: { cpu: 100m, memory: 250Mi }
+                limits: { cpu: "1", memory: 500Mi }
+          containers:
+            - name: restart-api
+              image: ghcr.io/ziadtamer77/nqi-training:4c52e6b259175bcecbf9974602cd468454d0c782
+              args: [ml.restart_api, /data/promoted]                    
+              volumeMounts: [{ name: data, mountPath: /data }]
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { cpu: 500m, memory: 128Mi }
+          volumes:
+            - name: data
+              emptyDir: {}
