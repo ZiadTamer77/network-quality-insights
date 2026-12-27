@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Image tags are commit ids, not keys"
+regexTarget = "line"
+regexes = ['''ghcr\.io/ziadtamer77/nqi-(api|training):[0-9a-f]{40}''']
