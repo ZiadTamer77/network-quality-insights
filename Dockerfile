@@ -16,5 +16,5 @@ COPY --from=builder /venv /venv
 COPY app/ app/
 USER 10001
 EXPOSE 8000
-ENTRYPOINT ["uvicorn", "app.main:app", "--host", "0.0.0.0"]
+ENTRYPOINT ["opentelemetry-instrument", "uvicorn", "app.main:app", "--host", "0.0.0.0"]     
 CMD ["--port", "8000"]

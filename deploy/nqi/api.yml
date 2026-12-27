@@ -29,6 +29,13 @@ spec:
           env:
             - name: MLFLOW_TRACKING_URI                    
               value: http://mlflow:5000
+            - { name: OTEL_SERVICE_NAME, value: nqi-api }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger.monitoring.svc.cluster.local:4318" }   
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+            - { name: OTEL_METRICS_EXPORTER, value: none }
+            - { name: OTEL_LOGS_EXPORTER, value: none }
+            - { name: OTEL_PYTHON_FASTAPI_EXCLUDED_URLS, value: "health,metrics" }         
+            - { name: OTEL_PYTHON_ASGI_EXCLUDE_SPANS, value: "send,receive" }
           ports:
             - containerPort: 8000
           startupProbe:

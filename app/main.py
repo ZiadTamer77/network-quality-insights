@@ -9,11 +9,13 @@ import pandas as pd
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from mlflow import MlflowClient
+from opentelemetry import trace
 from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 
 MODEL_NAME = os.getenv("MODEL_NAME", "network-quality")
 MODEL_ALIAS = os.getenv("MODEL_ALIAS", "champion")
+tracer = trace.get_tracer("nqi")
 PAGE = Path(__file__).parent / "static" / "index.html"
 
 
@@ -63,7 +65,9 @@ def stats(request: Request):
 @app.post("/predict")
 def predict(session: Session, request: Request):
     row = pd.DataFrame([session.model_dump()])
-    probability = float(request.app.state.model.predict_proba(row)[0, 1])
+    with tracer.start_as_current_span("model-prediction") as span:
+        probability = float(request.app.state.model.predict_proba(row)[0, 1])
+        span.set_attribute("model.version", request.app.state.version)
     return {
         "dropped": probability >= 0.5,
         "risk_score": round(probability, 3),
