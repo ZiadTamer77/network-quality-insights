@@ -1,3 +1,8 @@
+# From GitHub, not Ansible Galaxy: Galaxy was down when we needed it.
 collections:
-  - name: community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: 14.1.0
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
